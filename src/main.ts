@@ -165,6 +165,7 @@ export default class JobApplicationTrackerPlugin extends Plugin {
 			this.app.metadataCache.on("changed", (file) => {
 				if (file instanceof TFile && this.appService.isTrackedFile(file)) {
 					this.appService.invalidateCache();
+					this.appService.scheduleOverviewSync(file);
 				}
 			})
 		);
@@ -270,15 +271,9 @@ export default class JobApplicationTrackerPlugin extends Plugin {
 		).open();
 	}
 
-	/**
-	 * Checks whether the Job Tracker main view is currently open in the main center workspace section.
-	 */
-	isTrackerViewOpenInMain(): boolean {
-		const leaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_JOB_TRACKER);
-		return leaves.some((leaf) => leaf.getRoot() === this.app.workspace.rootSplit);
+	onunload() {
+		this.appService?.clearPendingSyncs();
 	}
-
-	onunload() {}
 
 	async loadSettings() {
 		const data = (await this.loadData()) as Partial<JobApplicationTrackerSettings> | null;
@@ -301,6 +296,9 @@ export default class JobApplicationTrackerPlugin extends Plugin {
 			defaultApplicationTypes: Array.isArray(data?.defaultApplicationTypes) && data.defaultApplicationTypes.length > 0
 				? [...data.defaultApplicationTypes]
 				: [...DEFAULT_SETTINGS.defaultApplicationTypes],
+			defaultContractTypes: Array.isArray(data?.defaultContractTypes) && data.defaultContractTypes.length > 0
+				? [...data.defaultContractTypes]
+				: [...DEFAULT_SETTINGS.defaultContractTypes],
 			openViewLocation: data?.openViewLocation ?? DEFAULT_SETTINGS.openViewLocation,
 		};
 	}

@@ -77,6 +77,7 @@ export interface JobApplication {
 	location?: string;
 	workplaceType?: WorkplaceType;
 	employmentType?: EmploymentType;
+	contractType?: string;
 	salary?: string;
 	jobUrl?: string;
 	source?: string; // e.g. "LinkedIn", "Referral", "Indeed", "Company Site"
@@ -102,6 +103,7 @@ export interface JobApplicationTrackerSettings {
 	interviewPrepTemplate: string;
 	defaultSourceOptions: string[];
 	defaultApplicationTypes: string[];
+	defaultContractTypes: string[];
 	openViewLocation: "tab" | "right-sidebar" | "left-sidebar";
 }
 
@@ -115,6 +117,7 @@ export interface JobApplicationFrontMatter {
 	location?: string;
 	workplaceType?: WorkplaceType;
 	employmentType?: EmploymentType;
+	contractType?: string;
 	salary?: string;
 	jobUrl?: string;
 	source?: string;
@@ -126,7 +129,9 @@ export interface JobApplicationFrontMatter {
 	interviews?: InterviewRound[];
 	statusHistory?: StatusHistoryEntry[];
 	[key: string]: unknown;
-}export type JobSortField =
+}
+
+export type JobSortField =
 	| "company"
 	| "role"
 	| "status"
@@ -135,5 +140,6 @@ export interface JobApplicationFrontMatter {
 	| "salary"
 	| "source"
 	| "applicationType"
+	| "contractType"
 	| "lastUpdated"
 	| "followUpDate";

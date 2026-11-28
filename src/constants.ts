@@ -42,6 +42,13 @@ export const DEFAULT_APPLICATION_TYPES: string[] = [
 	"Other",
 ];
 
+export const DEFAULT_CONTRACT_TYPES: string[] = [
+	"Permanent",
+	"Fixed-term",
+	"Fixed-term Project",
+	"Other",
+];
+
 export const DEFAULT_INTERVIEW_PREP_TEMPLATE = `---
 type: interview-prep
 company: "{{company}}"
@@ -134,5 +141,6 @@ export const DEFAULT_SETTINGS: JobApplicationTrackerSettings = {
 	interviewPrepTemplate: DEFAULT_INTERVIEW_PREP_TEMPLATE,
 	defaultSourceOptions: DEFAULT_SOURCE_OPTIONS,
 	defaultApplicationTypes: DEFAULT_APPLICATION_TYPES,
+	defaultContractTypes: DEFAULT_CONTRACT_TYPES,
 	openViewLocation: "tab",
 };

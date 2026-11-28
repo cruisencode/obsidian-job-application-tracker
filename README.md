@@ -11,20 +11,21 @@ An all-in-one job application pipeline and career search command center for [Obs
 
 ### 📊 Visual Dashboard with 4 View Modes
 - **Kanban Board**: Drag-and-drop cards across pipeline stage columns (*Wishlist* ➔ *Applied* ➔ *Screening* ➔ *Interviewing* ➔ *Offer* ➔ *Accepted* / *Rejected* / *Withdrawn* / *Ghosted*). Moving cards instantly updates note frontmatter and logs timestamped status activity.
-- **Table View**: Sortable columns (Company, Role, Status, Applied Date, Location, Workplace Model, Salary, Source, Application Type), clickable status badges, and quick action menus.
+- **Table View**: Sortable columns (Company, Role, Status, Applied Date, Location, Workplace Model, Salary, Source, Application Type, Contract Type), clickable status badges, and quick action menus.
 - **List View**: Compact card layout highlighting workplace type, compensation, follow-up deadlines, and next scheduled interviews.
 - **Metrics & Conversion Analytics**:
   - **Sankey Pipeline Diagram**: Pure native SVG vector Sankey diagram charting the flow from application sources through screening and interview stages to final outcomes (zero external dependencies, zero permission prompts).
   - **Key KPI Cards**: Total Applications, Active Pipeline, Response Rate (%), Interview Rate (%), Offer Rate (%), Total Contacts, and Interview Rounds.
   - **Pipeline Stage Breakdown**: Real-time distribution and progress bars of applications currently sitting in each stage.
   - **Source Performance**: Breakdown analyzing which platforms yield the highest interview and offer conversion rates.
+  - **Application Type Performance**: Breakdown comparing interview and offer conversion rates across application types (e.g. *CV*, *CV & Cover Letter*, *Quick Apply*).
   - **Recent Activity Timeline**: Timestamped audit trail of recent status transitions across all applications.
 
 ### 📝 Native Markdown Notes & Data Storage
 - Each application is saved as a Markdown note with clean YAML frontmatter in your designated applications folder (`Job Applications/` by default).
 - Zero vendor lock-in; fully compatible with Obsidian Search, Dataview, and graph view.
 - Automatically generated note sections:
-  - 📋 **Overview**: Role, Salary, Location, Workplace Model (Remote/Hybrid/On-site), Employment Type, Source, Application Type, Follow-up Date, Job Posting link, Applied Date.
+  - 📋 **Overview**: Role, Salary, Location, Workplace Model (Remote/Hybrid/On-site), Employment Type, Contract Type, Source, Application Type, Follow-up Date, Job Posting link, Applied Date (automatically stays in sync when YAML properties are edited directly).
   - 👥 **Key Contacts**: Dynamic list of hiring managers, recruiters, coordinators.
   - 📅 **Interviews & Stages**: Chronological list of interview rounds linked to prep notes.
   - 📝 **Notes & Activity Log**: Timestamped audit trail of status updates and feedback.
@@ -56,7 +57,7 @@ An all-in-one job application pipeline and career search command center for [Obs
 - **Interview Debrief Modal**: Log interview outcomes (`Completed` or `Cancelled`), record debrief notes, and advance the application stage.
 
 ### 🔍 Live Search, Filtering & Follow-ups
-- Search across company names, roles, locations, workplace types, sources, compensation, and contact names with instant, debounced results.
+- Search across company names, roles, locations, workplace types, sources, application types, contract types, compensation, and contact names with instant, debounced results.
 - Filter by specific application stages.
 - Track follow-up dates and application deadlines.
 
@@ -101,6 +102,7 @@ Under **Settings** ➔ **Job Application Tracker**, you can configure:
 - **Default Initial Status**: Default stage for new applications (default: `Applied`).
 - **Application Sources**: Comma-separated list of sources (e.g. *LinkedIn, Referral, Company Website, Indeed, Wellfound, Otta*).
 - **Application Types**: Comma-separated list of application types (e.g. *CV, CV & Cover Letter, Quick Apply*).
+- **Contract Types**: Comma-separated list of contract types (e.g. *Permanent, Fixed-term, Fixed-term Project, Other*).
 - **Interview Prep Note Template**: Full Markdown template supporting placeholders:
   - `{{company}}`
   - `{{role}}`

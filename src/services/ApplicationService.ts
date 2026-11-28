@@ -55,14 +55,66 @@ export function escapeMarkdown(text?: string | null, preserveNewlines = false): 
 		.replace(/>/g, "&gt;");
 }
 
+export type ApplicationUpdateFields = Omit<Partial<JobApplication>, "workplaceType" | "employmentType"> & {
+	workplaceType?: WorkplaceType | "";
+	employmentType?: EmploymentType | "";
+};
+
 export class ApplicationService {
 	private readonly app: App;
 	private readonly plugin: JobApplicationTrackerPlugin;
 	private fileLocks = new Map<string, Promise<void>>();
+	private overviewSyncTimers = new Map<string, ReturnType<typeof setTimeout>>();
 	private cachedApplications: JobApplication[] | null = null;
 
 	invalidateCache(): void {
 		this.cachedApplications = null;
+	}
+
+	/**
+	 * Schedules a debounced sync of the markdown Overview section from frontmatter.
+	 */
+	scheduleOverviewSync(file: TFile): void {
+		const key = file.path;
+		const existing = this.overviewSyncTimers.get(key);
+		if (existing !== undefined) {
+			clearTimeout(existing);
+		}
+		const timer = setTimeout(() => {
+			this.overviewSyncTimers.delete(key);
+			void this.syncOverviewFromFrontmatter(file);
+		}, 500);
+		this.overviewSyncTimers.set(key, timer);
+	}
+
+	/**
+	 * Cancels all pending debounced overview sync timers.
+	 */
+	clearPendingSyncs(): void {
+		for (const timer of this.overviewSyncTimers.values()) {
+			clearTimeout(timer);
+		}
+		this.overviewSyncTimers.clear();
+	}
+
+	/**
+	 * Synchronizes the ## 📋 Overview markdown section with the note's current frontmatter.
+	 */
+	async syncOverviewFromFrontmatter(file: TFile): Promise<void> {
+		return await this.runWithFileLock(file, async () => {
+			try {
+				if (this.app.vault.getAbstractFileByPath(file.path) !== file) return;
+				if (!this.isTrackedFile(file)) return;
+				const appData = this.getApplicationFromCache(file);
+				if (!appData) return;
+
+				await this.app.vault.process(file, (content) => {
+					return this.replaceOverviewSection(content, appData);
+				});
+			} catch (err) {
+				console.error("Job Tracker: Failed to sync overview from frontmatter:", err);
+			}
+		});
 	}
 
 	/**
@@ -78,18 +130,28 @@ export class ApplicationService {
 		return cache?.frontmatter?.type === "job-application";
 	}
 
-	private applyFrontMatterFields(fm: JobApplicationFrontMatter, fields: Partial<JobApplication>): void {
+	private applyFrontMatterFields(fm: JobApplicationFrontMatter, fields: ApplicationUpdateFields): void {
 		if (fields.company !== undefined) fm.company = fields.company;
 		if (fields.role !== undefined) fm.role = fields.role;
 		if (fields.status !== undefined) fm.status = fields.status;
 		if (fields.location !== undefined) fm.location = fields.location;
-		if (fields.workplaceType !== undefined) fm.workplaceType = fields.workplaceType;
-		if (fields.employmentType !== undefined) fm.employmentType = fields.employmentType;
+		if (fields.workplaceType !== undefined) {
+			if (fields.workplaceType) fm.workplaceType = fields.workplaceType;
+			else delete fm.workplaceType;
+		}
+		if (fields.employmentType !== undefined) {
+			if (fields.employmentType) fm.employmentType = fields.employmentType;
+			else delete fm.employmentType;
+		}
+		if (fields.contractType !== undefined) fm.contractType = fields.contractType;
 		if (fields.salary !== undefined) fm.salary = fields.salary;
 		if (fields.jobUrl !== undefined) fm.jobUrl = fields.jobUrl;
 		if (fields.source !== undefined) fm.source = fields.source;
 		if (fields.applicationType !== undefined) fm.applicationType = fields.applicationType;
-		if (fields.followUpDate !== undefined) fm.followUpDate = fields.followUpDate;
+		if (fields.followUpDate !== undefined) {
+			if (fields.followUpDate) fm.followUpDate = fields.followUpDate;
+			else delete fm.followUpDate;
+		}
 		if (fields.dateApplied !== undefined) fm.dateApplied = fields.dateApplied;
 		if (fields.jobDescriptionFile !== undefined) fm.jobDescriptionFile = fields.jobDescriptionFile;
 		if (fields.contacts !== undefined) fm.contacts = fields.contacts;
@@ -262,7 +324,7 @@ export class ApplicationService {
 		) {
 			return sharedFolder;
 		}
-		return `${applicationFile.parent.path}/${kind}`;
+		return normalizePath(`${applicationFile.parent.path}/${kind}`);
 	}
 
 	/**
@@ -363,12 +425,12 @@ export class ApplicationService {
 	 * Formats the ## 📋 Overview markdown section.
 	 */
 	formatOverviewSection(data: Partial<JobApplication>): string {
-		const today = this.getTodayDateString();
 		let sec = `## 📋 Overview\n`;
 		if (data.salary) sec += `- **Salary / Comp:** ${escapeMarkdown(data.salary)}\n`;
 		if (data.location) sec += `- **Location:** ${escapeMarkdown(data.location)}\n`;
 		if (data.workplaceType) sec += `- **Workplace Model:** ${escapeMarkdown(data.workplaceType)}\n`;
 		if (data.employmentType) sec += `- **Employment Type:** ${escapeMarkdown(data.employmentType)}\n`;
+		if (data.contractType) sec += `- **Contract Type:** ${escapeMarkdown(data.contractType)}\n`;
 		if (data.source) sec += `- **Source:** ${escapeMarkdown(data.source)}\n`;
 		if (data.applicationType) sec += `- **Application Type:** ${escapeMarkdown(data.applicationType)}\n`;
 		if (data.followUpDate) sec += `- **Follow-up / Deadline:** ${escapeMarkdown(data.followUpDate)}\n`;
@@ -380,8 +442,29 @@ export class ApplicationService {
 				sec += `- **Job Posting:** ${escapeMarkdown(data.jobUrl)}\n`;
 			}
 		}
-		sec += `- **Applied Date:** ${escapeMarkdown(data.dateApplied || today)}\n`;
+		if (data.dateApplied) {
+			sec += `- **Applied Date:** ${escapeMarkdown(data.dateApplied)}\n`;
+		}
 		return sec;
+	}
+
+	/**
+	 * Replaces the ## 📋 Overview section in markdown content while preserving the heading and trailing spacing.
+	 */
+	private replaceOverviewSection(content: string, data: Partial<JobApplication>): string {
+		const overviewSectionRegex = /(?:^|\n)(#{1,6}\s+(?:📋\s*)?Overview)[\s\S]*?(?=\n#{1,6}\s+|$)/i;
+		if (!overviewSectionRegex.test(content)) {
+			return content;
+		}
+		const newOverviewContent = this.formatOverviewSection(data);
+		const bodyLines = newOverviewContent.substring(newOverviewContent.indexOf("\n") + 1).trimEnd();
+		return content.replace(overviewSectionRegex, (fullMatch, header: string) => {
+			const prefix = fullMatch.startsWith("\n") ? "\n" : "";
+			const trailingNewline = fullMatch.endsWith("\n") ? "\n" : "";
+			return bodyLines
+				? `${prefix}${header}\n${bodyLines}${trailingNewline}`
+				: `${prefix}${header}${trailingNewline}`;
+		});
 	}
 
 	/**
@@ -449,6 +532,7 @@ export class ApplicationService {
 		location?: string;
 		workplaceType?: WorkplaceType;
 		employmentType?: EmploymentType;
+		contractType?: string;
 		salary?: string;
 		jobUrl?: string;
 		source?: string;
@@ -494,6 +578,7 @@ export class ApplicationService {
 				location: data.location || "",
 				workplaceType: data.workplaceType || undefined,
 				employmentType: data.employmentType || undefined,
+				contractType: data.contractType || "",
 				salary: data.salary || "",
 				jobUrl: data.jobUrl || "",
 				source: data.source || "",
@@ -627,7 +712,10 @@ export class ApplicationService {
 			location: typeof rawFrontmatter.location === "string" ? rawFrontmatter.location : "",
 			workplaceType: typeof rawFrontmatter.workplaceType === "string" ? (rawFrontmatter.workplaceType as WorkplaceType) : undefined,
 			employmentType: typeof rawFrontmatter.employmentType === "string" ? (rawFrontmatter.employmentType as EmploymentType) : undefined,
-			salary: typeof rawFrontmatter.salary === "string" ? rawFrontmatter.salary : "",
+			contractType: typeof rawFrontmatter.contractType === "string" ? rawFrontmatter.contractType : "",
+			salary: typeof rawFrontmatter.salary === "string"
+				? rawFrontmatter.salary
+				: (typeof rawFrontmatter.salary === "number" ? String(rawFrontmatter.salary) : ""),
 			jobUrl: typeof rawFrontmatter.jobUrl === "string" ? rawFrontmatter.jobUrl : "",
 			source: typeof rawFrontmatter.source === "string" ? rawFrontmatter.source : "",
 			applicationType: typeof rawFrontmatter.applicationType === "string" ? rawFrontmatter.applicationType : "",
@@ -743,8 +831,9 @@ export class ApplicationService {
 	 */
 	async updateApplicationDetails(
 		file: TFile,
-		fields: Partial<JobApplication>,
-		newJobDescriptionText?: string
+		fields: ApplicationUpdateFields,
+		newJobDescriptionText?: string,
+		silent = false
 	): Promise<void> {
 		return await this.runWithFileLock(file, async () => {
 			try {
@@ -761,6 +850,7 @@ export class ApplicationService {
 						location: fm.location,
 						workplaceType: fm.workplaceType,
 						employmentType: fm.employmentType,
+						contractType: fm.contractType,
 						source: fm.source,
 						applicationType: fm.applicationType,
 						followUpDate: fm.followUpDate,
@@ -789,14 +879,7 @@ export class ApplicationService {
 					}
 
 					// 2. Update Overview section
-					const overviewSectionRegex = /(?:^|\n)(#{1,6}\s+(?:📋\s*)?Overview)[\s\S]*?(?=\n#{1,6}\s+|$)/i;
-					const newOverviewContent = this.formatOverviewSection(currentData);
-					if (overviewSectionRegex.test(updated)) {
-						updated = updated.replace(overviewSectionRegex, (fullMatch) => {
-							const prefix = fullMatch.startsWith("\n") ? "\n" : "";
-							return `${prefix}${newOverviewContent.trimEnd()}`;
-						});
-					}
+					updated = this.replaceOverviewSection(updated, currentData);
 
 					// 3. Update Job Description section if updated
 					if (fields.jobDescriptionFile !== undefined || newJobDescriptionText !== undefined) {
@@ -828,7 +911,9 @@ export class ApplicationService {
 				});
 
 				this.invalidateCache();
-				new Notice(`Updated application details for ${file.basename}`);
+				if (!silent) {
+					new Notice(`Updated application details for ${file.basename}`);
+				}
 
 			} catch (err) {
 				console.error("Job Tracker: Failed to update application details:", err);

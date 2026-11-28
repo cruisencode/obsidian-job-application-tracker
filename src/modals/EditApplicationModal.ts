@@ -16,6 +16,7 @@ export class EditApplicationModal extends BaseApplicationModal {
 	private location = "";
 	private workplaceType: WorkplaceType | "" = "";
 	private employmentType: EmploymentType | "" = "";
+	private contractType = "";
 	private salary = "";
 	private jobUrl = "";
 	private source = "";
@@ -52,6 +53,7 @@ export class EditApplicationModal extends BaseApplicationModal {
 		this.location = app.location || "";
 		this.workplaceType = app.workplaceType || "";
 		this.employmentType = app.employmentType || "";
+		this.contractType = app.contractType || "";
 		this.salary = app.salary || "";
 		this.jobUrl = app.jobUrl || "";
 		this.source = app.source || "";
@@ -105,7 +107,11 @@ export class EditApplicationModal extends BaseApplicationModal {
 		new Setting(contentEl)
 			.setName("Status")
 			.addDropdown((dropdown) => {
-				for (const st of this.plugin.settings.statuses) {
+				const options = [...this.plugin.settings.statuses];
+				if (this.status && !options.includes(this.status)) {
+					options.push(this.status);
+				}
+				for (const st of options) {
 					dropdown.addOption(st, st);
 				}
 				dropdown.setValue(this.status);
@@ -165,6 +171,25 @@ export class EditApplicationModal extends BaseApplicationModal {
 				});
 			});
 
+		// Contract Type
+		new Setting(contentEl)
+			.setName("Contract Type")
+			.setDesc("Type of contract offered (optional)")
+			.addDropdown((dropdown) => {
+				dropdown.addOption("", "Select contract type...");
+				const options = [...this.plugin.settings.defaultContractTypes];
+				if (this.contractType && !options.includes(this.contractType)) {
+					options.push(this.contractType);
+				}
+				for (const option of options) {
+					dropdown.addOption(option, option);
+				}
+				dropdown.setValue(this.contractType);
+				dropdown.onChange((value) => {
+					this.contractType = value;
+				});
+			});
+
 		// Salary
 		new Setting(contentEl)
 			.setName("Salary / Target Comp")
@@ -192,10 +217,14 @@ export class EditApplicationModal extends BaseApplicationModal {
 			.setName("Source")
 			.setDesc("Where did you find this role?")
 			.addDropdown((dropdown) => {
-				for (const src of this.plugin.settings.defaultSourceOptions) {
+				const options = [...this.plugin.settings.defaultSourceOptions];
+				if (this.source && !options.includes(this.source)) {
+					options.push(this.source);
+				}
+				for (const src of options) {
 					dropdown.addOption(src, src);
 				}
-				dropdown.setValue(this.source || this.plugin.settings.defaultSourceOptions[0]);
+				dropdown.setValue(this.source || options[0]);
 				dropdown.onChange((value) => {
 					this.source = value;
 				});
@@ -339,6 +368,8 @@ export class EditApplicationModal extends BaseApplicationModal {
 				finalAttachmentPath = saved.path;
 			}
 
+			const attachmentChanged = finalAttachmentPath !== (this.application.jobDescriptionFile || "");
+
 			await this.plugin.appService.updateApplicationDetails(
 				file,
 				{
@@ -347,14 +378,15 @@ export class EditApplicationModal extends BaseApplicationModal {
 					status: this.status,
 					dateApplied: this.dateApplied.trim(),
 					location: this.location.trim(),
-					workplaceType: this.workplaceType || undefined,
-					employmentType: this.employmentType || undefined,
+					workplaceType: this.workplaceType,
+					employmentType: this.employmentType,
+					contractType: this.contractType.trim(),
 					salary: this.salary.trim(),
 					jobUrl: this.jobUrl.trim(),
 					source: this.source.trim(),
 					applicationType: this.applicationType.trim(),
-					followUpDate: this.followUpDate.trim() || undefined,
-					jobDescriptionFile: finalAttachmentPath || undefined,
+					followUpDate: this.followUpDate.trim(),
+					jobDescriptionFile: attachmentChanged ? finalAttachmentPath : undefined,
 				},
 				this.newJobDescriptionText ? this.newJobDescriptionText.trim() : undefined
 			);

@@ -1157,6 +1157,7 @@
 	padding: 8px 10px;
 }
 
+.setting-item.job-tracker-related-files-storage.job-tracker-is-hidden,
 .job-tracker-filter-row.job-tracker-is-hidden,
 .job-tracker-search-clear.job-tracker-is-hidden,
 .job-tracker-is-hidden {
