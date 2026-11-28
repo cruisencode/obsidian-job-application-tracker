@@ -204,12 +204,16 @@ export class EditApplicationModal extends BaseApplicationModal {
 		// Application Type
 		new Setting(contentEl)
 			.setName("Application Type")
-			.setDesc("How did you apply  to this role?")
+			.setDesc("How did you apply to this role?")
 			.addDropdown((dropdown) => {
-				for (const src of this.plugin.settings.defaultApplicationTypes) {
-					dropdown.addOption(src, src);
+				const options = [...this.plugin.settings.defaultApplicationTypes];
+				if (this.applicationType && !options.includes(this.applicationType)) {
+					options.push(this.applicationType);
 				}
-				dropdown.setValue(this.applicationType || this.plugin.settings.defaultApplicationTypes[0]);
+				for (const appType of options) {
+					dropdown.addOption(appType, appType);
+				}
+				dropdown.setValue(this.applicationType || options[0]);
 				dropdown.onChange((value) => {
 					this.applicationType = value;
 				});

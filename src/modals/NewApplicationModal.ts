@@ -172,7 +172,7 @@ export class NewApplicationModal extends Modal {
 		// Application Type
 		new Setting(contentEl)
 			.setName("Application Type")
-			.setDesc("How did you apply  to this role?")
+			.setDesc("How did you apply to this role?")
 			.addDropdown((dropdown) => {
 				for (const src of this.plugin.settings.defaultApplicationTypes) {
 					dropdown.addOption(src, src);
