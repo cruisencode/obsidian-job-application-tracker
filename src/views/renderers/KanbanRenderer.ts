@@ -79,7 +79,7 @@ export class KanbanRenderer {
 			});
 			setIcon(colAddBtn, "plus");
 			colAddBtn.onclick = () => {
-				const modal = new NewApplicationModal(this.view.app, this.view.plugin);
+				const modal = new NewApplicationModal(this.view.app, this.view.plugin, status);
 				modal.open();
 			};
 

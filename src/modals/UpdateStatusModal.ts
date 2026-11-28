@@ -43,11 +43,15 @@ export class SelectApplicationModal extends FuzzySuggestModal<JobApplication> {
  */
 export class UpdateStatusModal extends BaseApplicationModal {
 	private newStatus: JobStatus;
+	private statusInitializedForPath: string | null = null;
 	private note = "";
 
 	constructor(app: App, plugin: JobApplicationTrackerPlugin, application: JobApplication | null = null) {
 		super(app, plugin, application);
 		this.newStatus = application?.status || plugin.settings.defaultStatus || "Applied";
+		if (application) {
+			this.statusInitializedForPath = application.filePath;
+		}
 	}
 
 	renderContent(): void {
@@ -55,6 +59,11 @@ export class UpdateStatusModal extends BaseApplicationModal {
 		contentEl.empty();
 
 		if (!this.application) return;
+
+		if (this.statusInitializedForPath !== this.application.filePath) {
+			this.newStatus = this.application.status;
+			this.statusInitializedForPath = this.application.filePath;
+		}
 
 		contentEl.createEl("h2", { text: `Update Status: ${this.application.company}` });
 		contentEl.createEl("p", {
@@ -66,7 +75,11 @@ export class UpdateStatusModal extends BaseApplicationModal {
 			.setName("New Status")
 			.setDesc("Select the updated stage")
 			.addDropdown((dropdown) => {
-				for (const st of this.plugin.settings.statuses) {
+				const options = [...this.plugin.settings.statuses];
+				if (this.newStatus && !options.includes(this.newStatus)) {
+					options.push(this.newStatus);
+				}
+				for (const st of options) {
 					dropdown.addOption(st, st);
 				}
 				dropdown.setValue(this.newStatus);
@@ -118,6 +131,7 @@ export class UpdateStatusModal extends BaseApplicationModal {
 			}
 
 			await this.plugin.appService.updateStatus(file, this.newStatus, this.note.trim());
+			this.isCompleted = true;
 			this.close();
 		} catch (err) {
 			btn?.setDisabled(false);

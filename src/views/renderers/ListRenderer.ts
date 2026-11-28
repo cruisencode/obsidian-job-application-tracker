@@ -94,6 +94,11 @@ export class ListRenderer {
 				setIcon(itemSpan.createSpan({ cls: "job-tracker-detail-icon" }), "file-user");
 				itemSpan.createSpan({ text: ` ${app.applicationType}` });
 			}
+			if (app.contractType) {
+				const itemSpan = detailsRow.createSpan({ cls: "job-tracker-detail-item" });
+				setIcon(itemSpan.createSpan({ cls: "job-tracker-detail-icon" }), "scroll-text");
+				itemSpan.createSpan({ text: ` ${app.contractType}` });
+			}
 			if (app.dateApplied) {
 				const itemSpan = detailsRow.createSpan({ cls: "job-tracker-detail-item" });
 				setIcon(itemSpan.createSpan({ cls: "job-tracker-detail-icon" }), "calendar");

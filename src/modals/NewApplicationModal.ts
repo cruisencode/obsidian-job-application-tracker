@@ -17,6 +17,7 @@ export class NewApplicationModal extends Modal {
 	private location = "";
 	private workplaceType: WorkplaceType | "" = "";
 	private employmentType: EmploymentType | "" = "";
+	private contractType = "";
 	private salary = "";
 	private jobUrl = "";
 	private source = "";
@@ -29,10 +30,10 @@ export class NewApplicationModal extends Modal {
 	private companyInputEl: HTMLInputElement | null = null;
 	private roleInputEl: HTMLInputElement | null = null;
 
-	constructor(app: App, plugin: JobApplicationTrackerPlugin) {
+	constructor(app: App, plugin: JobApplicationTrackerPlugin, initialStatus?: JobStatus) {
 		super(app);
 		this.plugin = plugin;
-		this.status = plugin.settings.defaultStatus || "Applied";
+		this.status = initialStatus || plugin.settings.defaultStatus || "Applied";
 		this.dateApplied = plugin.appService.getTodayDateString();
 	}
 
@@ -129,6 +130,20 @@ export class NewApplicationModal extends Modal {
 				}
 				dropdown.onChange((value) => {
 					this.employmentType = value as EmploymentType | "";
+				});
+			});
+
+		// Contract Type
+		new Setting(contentEl)
+			.setName("Contract Type")
+			.setDesc("Type of contract offered (optional)")
+			.addDropdown((dropdown) => {
+				dropdown.addOption("", "Select contract type...");
+				for (const option of this.plugin.settings.defaultContractTypes) {
+					dropdown.addOption(option, option);
+				}
+				dropdown.onChange((value) => {
+					this.contractType = value;
 				});
 			});
 
@@ -351,6 +366,7 @@ export class NewApplicationModal extends Modal {
 				location: this.location.trim(),
 				workplaceType: this.workplaceType || undefined,
 				employmentType: this.employmentType || undefined,
+				contractType: this.contractType.trim() || undefined,
 				salary: this.salary.trim(),
 				jobUrl: this.jobUrl.trim(),
 				source: this.source.trim(),
@@ -373,7 +389,8 @@ export class NewApplicationModal extends Modal {
 					{
 						jobDescriptionFile: savedFile.path,
 					},
-					jobDescriptionText.trim() || undefined
+					jobDescriptionText.trim() || undefined,
+					true
 				);
 			}
 

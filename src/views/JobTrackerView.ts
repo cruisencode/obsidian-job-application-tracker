@@ -4,6 +4,7 @@ import {
 	setIcon,
 	TFile,
 	debounce,
+	Debouncer,
 	Menu,
 	normalizePath,
 } from "obsidian";
@@ -79,8 +80,8 @@ export class JobTrackerView extends ItemView {
 	private searchInputEl: HTMLInputElement | null = null;
 	private searchClearEl: HTMLElement | null = null;
 
-	private debouncedRefresh: () => void;
-	private debouncedSearch: () => void;
+	private debouncedRefresh: Debouncer<[], void>;
+	private debouncedSearch: Debouncer<[], void>;
 
 	constructor(leaf: WorkspaceLeaf, plugin: JobApplicationTrackerPlugin) {
 		super(leaf);
@@ -169,6 +170,8 @@ export class JobTrackerView extends ItemView {
 	}
 
 	async onClose() {
+		this.debouncedRefresh.cancel();
+		this.debouncedSearch.cancel();
 		this.contentEl.empty();
 		this.headerEl = null;
 		this.contentAreaEl = null;
@@ -223,6 +226,17 @@ export class JobTrackerView extends ItemView {
 		}
 		if (this.searchClearEl) {
 			this.searchClearEl.toggleClass("job-tracker-is-hidden", !this.searchQuery);
+		}
+		if (this.statusSelectEl) {
+			if (this.statusFilter !== "All" && !this.plugin.settings.statuses.includes(this.statusFilter)) {
+				this.statusFilter = "All";
+			}
+			this.statusSelectEl.empty();
+			this.statusSelectEl.createEl("option", { text: "All Statuses", value: "All" });
+			for (const st of this.plugin.settings.statuses) {
+				this.statusSelectEl.createEl("option", { text: st, value: st });
+			}
+			this.statusSelectEl.value = this.statusFilter;
 		}
 	}
 
@@ -396,6 +410,7 @@ export class JobTrackerView extends ItemView {
 					(a.location && a.location.toLowerCase().includes(q)) ||
 					(a.source && a.source.toLowerCase().includes(q)) ||
 					(a.applicationType && a.applicationType.toLowerCase().includes(q)) ||
+					(a.contractType && a.contractType.toLowerCase().includes(q)) ||
 					(a.salary && a.salary.toLowerCase().includes(q)) ||
 					(a.contacts?.some(
 						(c) =>
@@ -637,10 +652,20 @@ export class JobTrackerView extends ItemView {
 			const src = h.app.source || "Unspecified";
 			const entry = sourceMap.get(src) || { total: 0, interviews: 0, offers: 0 };
 			entry.total++;
-			if (h.visited.includes("Interviewing") || (h.app.interviews && h.app.interviews.length > 0)) {
+			if (
+				h.visited.includes("Interviewing") ||
+				h.visited.includes("Offer") ||
+				h.visited.includes("Accepted") ||
+				(h.app.interviews && h.app.interviews.length > 0)
+			) {
 				entry.interviews++;
 			}
-			if (h.visited.includes("Offer") || h.app.status === "Offer") {
+			if (
+				h.visited.includes("Offer") ||
+				h.visited.includes("Accepted") ||
+				h.app.status === "Offer" ||
+				h.app.status === "Accepted"
+			) {
 				entry.offers++;
 			}
 			sourceMap.set(src, entry);
@@ -648,16 +673,26 @@ export class JobTrackerView extends ItemView {
 
 		const applicationTypeMap = new Map<string, { total: number; interviews: number; offers: number }>();
 		for (const h of appHistories) {
-			const src = h.app.applicationType || "Unspecified";
-			const entry = applicationTypeMap.get(src) || { total: 0, interviews: 0, offers: 0 };
+			const appType = h.app.applicationType || "Unspecified";
+			const entry = applicationTypeMap.get(appType) || { total: 0, interviews: 0, offers: 0 };
 			entry.total++;
-			if (h.visited.includes("Interviewing") || (h.app.interviews && h.app.interviews.length > 0)) {
+			if (
+				h.visited.includes("Interviewing") ||
+				h.visited.includes("Offer") ||
+				h.visited.includes("Accepted") ||
+				(h.app.interviews && h.app.interviews.length > 0)
+			) {
 				entry.interviews++;
 			}
-			if (h.visited.includes("Offer") || h.app.status === "Offer") {
+			if (
+				h.visited.includes("Offer") ||
+				h.visited.includes("Accepted") ||
+				h.app.status === "Offer" ||
+				h.app.status === "Accepted"
+			) {
 				entry.offers++;
 			}
-			applicationTypeMap.set(src, entry);
+			applicationTypeMap.set(appType, entry);
 		}
 
 		const allHistoryEntries: { company: string; role: string; filePath: string; date: string; status: string; note?: string }[] = [];
@@ -761,7 +796,7 @@ export class JobTrackerView extends ItemView {
 					item
 						.setTitle("Open Job Posting URL")
 						.setIcon("external-link")
-						.onClick(() => window.open(safeUrl, "_blank"))
+						.onClick(() => window.open(safeUrl, "_blank", "noopener,noreferrer"))
 				);
 			}
 		}

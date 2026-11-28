@@ -42,6 +42,7 @@ export class TableRenderer {
 			{ label: "Salary", field: "salary" },
 			{ label: "Source", field: "source" },
 			{ label: "Application Type", field: "applicationType" },
+			{ label: "Contract Type", field: "contractType" },
 		];
 
 		for (const col of columns) {
@@ -143,6 +144,9 @@ export class TableRenderer {
 
 			// Application Type
 			tr.createEl("td", { text: app.applicationType || "-" });
+
+			// Contract Type
+			tr.createEl("td", { text: app.contractType || "-" });
 
 			// Contacts
 			const tdContacts = tr.createEl("td");

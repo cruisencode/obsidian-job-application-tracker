@@ -88,7 +88,7 @@ export class JobApplicationTrackerSettingTab extends PluginSettingTab {
 										const storageSetting = setting.settingEl.parentElement?.querySelector<HTMLElement>(
 											".job-tracker-related-files-storage"
 										);
-										if (storageSetting) storageSetting.style.display = value ? "" : "none";
+										if (storageSetting) storageSetting.toggleClass("job-tracker-is-hidden", !value);
 										await this.plugin.saveSettings();
 									})
 							);
@@ -99,7 +99,7 @@ export class JobApplicationTrackerSettingTab extends PluginSettingTab {
 						desc: "Choose where attachments and interview prep notes are stored for applications created in their own folders.",
 						render: (setting: Setting) => {
 							setting.settingEl.addClass("job-tracker-related-files-storage");
-							setting.settingEl.style.display = this.plugin.settings.createApplicationFolders ? "" : "none";
+							setting.settingEl.toggleClass("job-tracker-is-hidden", !this.plugin.settings.createApplicationFolders);
 							setting.addDropdown((dropdown) => {
 								dropdown.addOption("shared", "Shared folders");
 								dropdown.addOption("application-specific", "Application-specific folders");
@@ -262,6 +262,26 @@ export class JobApplicationTrackerSettingTab extends PluginSettingTab {
 											.filter((s) => s.length > 0);
 										this.plugin.settings.defaultApplicationTypes =
 											cleanApplicationTypes.length > 0 ? cleanApplicationTypes : [...DEFAULT_SETTINGS.defaultApplicationTypes];
+										this.debouncedSave();
+									});
+								text.inputEl.rows = 2;
+							});
+						},
+					},
+					{
+						name: "Contract Types",
+						desc: "Comma-separated list of contract types (e.g. Permanent, Fixed-term, Fixed-term Project).",
+						render: (setting: Setting) => {
+							setting.addTextArea((text) => {
+								text
+									.setValue(this.plugin.settings.defaultContractTypes.join(", "))
+									.onChange((value) => {
+										const cleanContractTypes = value
+											.split(",")
+											.map((s) => s.trim().replace(/[\\#^[\]]/g, ""))
+											.filter((s) => s.length > 0);
+										this.plugin.settings.defaultContractTypes =
+											cleanContractTypes.length > 0 ? cleanContractTypes : [...DEFAULT_SETTINGS.defaultContractTypes];
 										this.debouncedSave();
 									});
 								text.inputEl.rows = 2;
