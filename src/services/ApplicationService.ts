@@ -214,8 +214,22 @@ export class ApplicationService {
 	}
 
 	private isExcludedFolderPath(filePath: string): boolean {
-		return [this.plugin.settings.interviewNotesFolderPath, this.plugin.settings.attachmentsFolderPath]
-			.some((folderPath) => this.isPathInFolder(filePath, folderPath));
+		const normalizedFilePath = normalizePath(filePath);
+		if (
+			[this.plugin.settings.interviewNotesFolderPath, this.plugin.settings.attachmentsFolderPath]
+				.some((folderPath) => this.isPathInFolder(normalizedFilePath, folderPath))
+		) {
+			return true;
+		}
+		const trackerFolder = normalizePath(this.plugin.settings.trackerFolderPath);
+		if (trackerFolder && trackerFolder !== "/" && normalizedFilePath.startsWith(trackerFolder + "/")) {
+			const relativePath = normalizedFilePath.substring(trackerFolder.length + 1);
+			const segments = relativePath.split("/");
+			if (segments.length >= 2 && (segments[1] === "Attachments" || segments[1] === "Interviews")) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private getUniquePath(folderPath: string, baseName: string, extension = ""): string {

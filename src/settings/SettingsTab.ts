@@ -88,7 +88,7 @@ export class JobApplicationTrackerSettingTab extends PluginSettingTab {
 										const storageSetting = setting.settingEl.parentElement?.querySelector<HTMLElement>(
 											".job-tracker-related-files-storage"
 										);
-										if (storageSetting) storageSetting.style.display = value ? "" : "flex";
+										if (storageSetting) storageSetting.style.display = value ? "" : "none";
 										await this.plugin.saveSettings();
 									})
 							);

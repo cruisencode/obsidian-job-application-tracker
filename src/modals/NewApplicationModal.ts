@@ -351,9 +351,13 @@ export class NewApplicationModal extends Modal {
 					`${this.company.trim()} - ${this.role.trim()}`,
 					file
 				);
-				await this.plugin.appService.updateApplicationDetails(file, {
-					jobDescriptionFile: savedFile.path,
-				});
+				await this.plugin.appService.updateApplicationDetails(
+					file,
+					{
+						jobDescriptionFile: savedFile.path,
+					},
+					jobDescriptionText.trim() || undefined
+				);
 			}
 
 			this.close();
