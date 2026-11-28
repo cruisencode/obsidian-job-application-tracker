@@ -64,7 +64,7 @@ export class ApplicationService {
 	private readonly app: App;
 	private readonly plugin: JobApplicationTrackerPlugin;
 	private fileLocks = new Map<string, Promise<void>>();
-	private overviewSyncTimers = new Map<string, ReturnType<typeof setTimeout>>();
+	private overviewSyncTimers = new Map<string, number>();
 	private cachedApplications: JobApplication[] | null = null;
 
 	invalidateCache(): void {
@@ -78,9 +78,9 @@ export class ApplicationService {
 		const key = file.path;
 		const existing = this.overviewSyncTimers.get(key);
 		if (existing !== undefined) {
-			clearTimeout(existing);
+			window.clearTimeout(existing);
 		}
-		const timer = setTimeout(() => {
+		const timer = window.setTimeout(() => {
 			this.overviewSyncTimers.delete(key);
 			void this.syncOverviewFromFrontmatter(file);
 		}, 500);
@@ -92,7 +92,7 @@ export class ApplicationService {
 	 */
 	clearPendingSyncs(): void {
 		for (const timer of this.overviewSyncTimers.values()) {
-			clearTimeout(timer);
+			window.clearTimeout(timer);
 		}
 		this.overviewSyncTimers.clear();
 	}
